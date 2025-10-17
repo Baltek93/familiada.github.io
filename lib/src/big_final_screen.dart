@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class BigFinalScreen extends StatelessWidget {
-  late GameModel game;
+  final String anwerHideText =
+      "........................................................ ";
+  final String anwerHidePointText = " __  ";
+
   @override
   Widget build(BuildContext context) {
-    game = Provider.of<GameModel>(context);
+    final game = Provider.of<GameModel>(context);
     return Scaffold(
         appBar: AppBar(
           title: Text("Wielki Finał"),
@@ -25,11 +28,11 @@ class BigFinalScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    columnQuestion(context, false),
+                    columnQuestion(context, game, false),
                     SizedBox(
                       width: 20,
                     ),
-                    columnQuestion(context, true),
+                    columnQuestion(context, game, true),
                   ],
                 ),
                 SizedBox(
@@ -43,9 +46,7 @@ class BigFinalScreen extends StatelessWidget {
             ),
             Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text("Dodaj PKT"),
                   ElevatedButton(
                     child: Text("-10"),
@@ -88,10 +89,7 @@ class BigFinalScreen extends StatelessWidget {
         ));
   }
 
-  Widget columnQuestion(BuildContext context, bool isReverse) {
-    var answerTextStyle = Theme.of(context).textTheme.headlineLarge?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-        );
+  Widget columnQuestion(BuildContext context, GameModel game, bool isReverse) {
     return Column(
       children: [
         ...game.finalQuestions.map(
@@ -133,10 +131,6 @@ class BigFinalScreen extends StatelessWidget {
       ],
     );
   }
-
-  String anwerHideText =
-      "........................................................ ";
-  String anwerHidePointText = " __  ";
 
   String questionHideText(int lenght) {
     String a = "";

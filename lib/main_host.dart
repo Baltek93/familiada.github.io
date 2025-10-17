@@ -1,0 +1,127 @@
+import 'dart:convert';
+
+import 'package:familiada/src/game_model.dart';
+import 'package:familiada/src/host_screen.dart';
+import 'package:familiada/src/websocket_sync_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+void main() {
+  runApp(HostApp());
+}
+
+class HostApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: readJson(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Ładowanie pytań...'),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Text('Błąd: ${snapshot.error}'),
+              ),
+            ),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Text('Brak danych'),
+              ),
+            ),
+          );
+        }
+
+        return MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (context) => WebSocketSyncService()),
+            ChangeNotifierProvider(
+                create: (context) =>
+                    GameModel(snapshot.data!.first, snapshot.data!.last)),
+          ],
+          child: Consumer2<GameModel, WebSocketSyncService>(
+            builder: (context, gameModel, syncService, child) {
+              // Inicjalizuj synchronizację
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                syncService.initialize(gameModel);
+                gameModel.setSyncService(syncService);
+              });
+              return MaterialApp(
+                debugShowCheckedModeBanner: false,
+                title: 'Familiada - Ekran Prowadzącego',
+                theme: ThemeData(
+                  primarySwatch: Colors.deepPurple,
+                ),
+                home: Scaffold(
+                  appBar: AppBar(
+                    title: Row(
+                      children: [
+                        Icon(Icons.settings, color: Colors.white),
+                        SizedBox(width: 8),
+                        Text('Ekran Prowadzącego'),
+                        Spacer(),
+                        Container(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'SYNC',
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    backgroundColor: Colors.deepPurple,
+                    foregroundColor: Colors.white,
+                  ),
+                  body: HostScreen(),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+Future<List<List<QuestionModel>>> readJson() async {
+  final questionData =
+      await json.decode(await rootBundle.loadString('assets/questions.json'));
+
+  final List<List<QuestionModel>> listQuestions = [];
+  final questions = (questionData["questions"] as List)
+      .map((e) => QuestionModel.fromJson(e))
+      .toList();
+
+  listQuestions.add(questions);
+  listQuestions.add([]); // Pusta lista finałowych pytań na razie
+
+  return listQuestions;
+}

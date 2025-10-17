@@ -12,10 +12,44 @@ class GameModel extends ChangeNotifier {
   int multiplier = 1;
   int debugPoints = 0;
   int finalPoints = 0;
+
+  // Synchronization service reference
+  dynamic syncService;
+
   GameModel(
     this.questions,
     this.finalQuestions,
   );
+
+  void setSyncService(dynamic service) {
+    syncService = service;
+    if (kDebugMode) {
+      print('GameModel: Sync service set at ${DateTime.now()}');
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    _triggerSync();
+  }
+
+  void _triggerSync() {
+    if (syncService != null) {
+      try {
+        if (kDebugMode) {
+          print('GameModel: Triggering sync at ${DateTime.now()}');
+        }
+        syncService.saveGameState();
+      } catch (e) {
+        debugPrint('Sync trigger error: $e');
+      }
+    } else {
+      if (kDebugMode) {
+        print('GameModel: Sync service is null, cannot trigger sync');
+      }
+    }
+  }
 
   List<TeamModel> teams = [
     TeamModel(
