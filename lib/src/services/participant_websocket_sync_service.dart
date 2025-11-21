@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
-import 'package:web/web.dart' as web;
 
 import 'package:flutter/foundation.dart';
+import 'package:web/web.dart' as web;
 
 import '../game_model.dart';
 
@@ -49,7 +49,8 @@ class ParticipantWebSocketSyncService extends ChangeNotifier {
         _isConnected = true;
         _reconnectAttempts = 0;
         if (kDebugMode) {
-          print('Participant WebSocket: Connected successfully - RECEIVING MODE');
+          print(
+              'Participant WebSocket: Connected successfully - RECEIVING MODE');
         }
         // Poproś o aktualny stan gry
         _sendMessage({'type': 'request_state'});
@@ -65,7 +66,8 @@ class ParticipantWebSocketSyncService extends ChangeNotifier {
       _webSocket!.onClose.listen((web.CloseEvent event) {
         _isConnected = false;
         if (kDebugMode) {
-          print('Participant WebSocket: Connection closed (code: ${event.code}, reason: ${event.reason})');
+          print(
+              'Participant WebSocket: Connection closed (code: ${event.code}, reason: ${event.reason})');
         }
         _scheduleReconnect();
       });
@@ -89,14 +91,16 @@ class ParticipantWebSocketSyncService extends ChangeNotifier {
     if (_reconnectAttempts < _maxReconnectAttempts) {
       _reconnectAttempts++;
       if (kDebugMode) {
-        print('Participant WebSocket: Scheduling reconnect attempt $_reconnectAttempts in ${_reconnectDelay.inSeconds} seconds');
+        print(
+            'Participant WebSocket: Scheduling reconnect attempt $_reconnectAttempts in ${_reconnectDelay.inSeconds} seconds');
       }
       _reconnectTimer = Timer(_reconnectDelay, () {
         _connectWebSocket();
       });
     } else {
       if (kDebugMode) {
-        print('Participant WebSocket: Max reconnect attempts reached. Giving up.');
+        print(
+            'Participant WebSocket: Max reconnect attempts reached. Giving up.');
       }
     }
   }
@@ -129,9 +133,10 @@ class ParticipantWebSocketSyncService extends ChangeNotifier {
 
   void _handleGameStateUpdate(Map<String, dynamic> data) {
     final timestamp = data['timestamp'] ?? 0;
-    
+
     if (kDebugMode) {
-      print('Participant WebSocket: Received game state update (timestamp: $timestamp, local: $_lastTimestamp)');
+      print(
+          'Participant WebSocket: Received game state update (timestamp: $timestamp, local: $_lastTimestamp)');
     }
 
     // Sprawdź czy stan jest nowszy niż nasz
@@ -150,7 +155,8 @@ class ParticipantWebSocketSyncService extends ChangeNotifier {
     if (data['gameState'] != null) {
       final timestamp = data['timestamp'] ?? 0;
       if (kDebugMode) {
-        print('Participant WebSocket: Received initial state (timestamp: $timestamp)');
+        print(
+            'Participant WebSocket: Received initial state (timestamp: $timestamp)');
       }
       _isLoading = true;
       _loadGameStateFromData(data['gameState']);

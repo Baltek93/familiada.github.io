@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:familiada/src/game_model.dart';
 import 'package:familiada/src/host_screen.dart';
 import 'package:familiada/src/participant_screen.dart';
-import 'package:familiada/src/services/host_websocket_sync_service.dart';
-import 'package:familiada/src/services/participant_websocket_sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -156,50 +154,28 @@ class ModeSelectionScreen extends StatelessWidget {
 class ParticipantModeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (context) => ParticipantWebSocketSyncService()),
-      ],
-      child: Consumer2<GameModel, ParticipantWebSocketSyncService>(
-        builder: (context, gameModel, syncService, child) {
-          // Inicjalizuj synchronizację
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            syncService.initialize(gameModel);
-            gameModel.setSyncService(syncService);
-          });
-          return Scaffold(
-            appBar: AppBar(
-              title: Row(
-                children: [
-                  Icon(Icons.people, color: Colors.white),
-                  SizedBox(width: 8),
-                  Text('Ekran Uczestników'),
-                  Spacer(),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: syncService.isConnected ? Colors.green : Colors.red,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      syncService.isConnected ? 'ONLINE' : 'OFFLINE',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: Colors.orange,
-              foregroundColor: Colors.white,
-              leading: BackButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-              ),
+    return Consumer<GameModel>(
+      builder: (context, gameModel, child) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Row(
+              children: [
+                Icon(Icons.people, color: Colors.white),
+                SizedBox(width: 8),
+                Text('Ekran Uczestników'),
+              ],
             ),
-            body: ParticipantScreen(),
-          );
-        },
-      ),
+            backgroundColor: Colors.orange,
+            foregroundColor: Colors.white,
+            leading: BackButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+            ),
+          ),
+          body: ParticipantScreen(),
+        );
+      },
     );
   }
 }
@@ -207,50 +183,28 @@ class ParticipantModeScreen extends StatelessWidget {
 class HostModeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (context) => HostWebSocketSyncService()),
-      ],
-      child: Consumer2<GameModel, HostWebSocketSyncService>(
-        builder: (context, gameModel, syncService, child) {
-          // Inicjalizuj synchronizację
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            syncService.initialize(gameModel);
-            gameModel.setSyncService(syncService);
-          });
-          return Scaffold(
-            appBar: AppBar(
-              title: Row(
-                children: [
-                  Icon(Icons.settings, color: Colors.white),
-                  SizedBox(width: 8),
-                  Text('Ekran Prowadzącego'),
-                  Spacer(),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: syncService.isConnected ? Colors.green : Colors.red,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      syncService.isConnected ? 'ONLINE' : 'OFFLINE',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: Colors.deepPurple,
-              foregroundColor: Colors.white,
-              leading: BackButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-              ),
+    return Consumer<GameModel>(
+      builder: (context, gameModel, child) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Row(
+              children: [
+                Icon(Icons.settings, color: Colors.white),
+                SizedBox(width: 8),
+                Text('Ekran Prowadzącego'),
+              ],
             ),
-            body: HostScreen(),
-          );
-        },
-      ),
+            backgroundColor: Colors.deepPurple,
+            foregroundColor: Colors.white,
+            leading: BackButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+            ),
+          ),
+          body: HostScreen(),
+        );
+      },
     );
   }
 }

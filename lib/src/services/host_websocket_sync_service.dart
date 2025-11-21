@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
-import 'package:web/web.dart' as web;
 
 import 'package:flutter/foundation.dart';
+import 'package:web/web.dart' as web;
 
 import '../game_model.dart';
 
@@ -61,7 +61,8 @@ class HostWebSocketSyncService extends ChangeNotifier {
       _webSocket!.onClose.listen((web.CloseEvent event) {
         _isConnected = false;
         if (kDebugMode) {
-          print('Host WebSocket: Connection closed (code: ${event.code}, reason: ${event.reason})');
+          print(
+              'Host WebSocket: Connection closed (code: ${event.code}, reason: ${event.reason})');
         }
         _scheduleReconnect();
       });
@@ -85,7 +86,8 @@ class HostWebSocketSyncService extends ChangeNotifier {
     if (_reconnectAttempts < _maxReconnectAttempts) {
       _reconnectAttempts++;
       if (kDebugMode) {
-        print('Host WebSocket: Scheduling reconnect attempt $_reconnectAttempts in ${_reconnectDelay.inSeconds} seconds');
+        print(
+            'Host WebSocket: Scheduling reconnect attempt $_reconnectAttempts in ${_reconnectDelay.inSeconds} seconds');
       }
       _reconnectTimer = Timer(_reconnectDelay, () {
         _connectWebSocket();
@@ -109,7 +111,7 @@ class HostWebSocketSyncService extends ChangeNotifier {
     try {
       final gameState = _serializeGameState(_gameModel!);
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      
+
       final message = {
         'type': 'game_state',
         'timestamp': timestamp,

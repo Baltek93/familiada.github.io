@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:familiada/src/game_model.dart';
 import 'package:familiada/src/host_screen.dart';
-import 'package:familiada/src/websocket_sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -54,20 +53,11 @@ class HostApp extends StatelessWidget {
           );
         }
 
-        return MultiProvider(
-          providers: [
-            ChangeNotifierProvider(create: (context) => WebSocketSyncService()),
-            ChangeNotifierProvider(
-                create: (context) =>
-                    GameModel(snapshot.data!.first, snapshot.data!.last)),
-          ],
-          child: Consumer2<GameModel, WebSocketSyncService>(
-            builder: (context, gameModel, syncService, child) {
-              // Inicjalizuj synchronizację
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                syncService.initialize(gameModel);
-                gameModel.setSyncService(syncService);
-              });
+        return ChangeNotifierProvider(
+          create: (context) =>
+              GameModel(snapshot.data!.first, snapshot.data!.last),
+          child: Consumer<GameModel>(
+            builder: (context, gameModel, child) {
               return MaterialApp(
                 debugShowCheckedModeBanner: false,
                 title: 'Familiada - Ekran Prowadzącego',
@@ -81,20 +71,6 @@ class HostApp extends StatelessWidget {
                         Icon(Icons.settings, color: Colors.white),
                         SizedBox(width: 8),
                         Text('Ekran Prowadzącego'),
-                        Spacer(),
-                        Container(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.green,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'SYNC',
-                            style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                        ),
                       ],
                     ),
                     backgroundColor: Colors.deepPurple,

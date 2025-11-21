@@ -1,6 +1,5 @@
 import 'package:familiada/src/game_model.dart';
 import 'package:familiada/src/teams_widget.dart';
-import 'package:familiada/src/websocket_sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -30,8 +29,8 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<GameModel, WebSocketSyncService>(
-      builder: (context, gameModel, syncService, child) {
+    return Consumer<GameModel>(
+      builder: (context, gameModel, child) {
         this.gameModel = gameModel;
         final answerTextStyle =
             Theme.of(context).textTheme.headlineLarge?.copyWith(
