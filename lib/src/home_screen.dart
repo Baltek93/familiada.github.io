@@ -1,9 +1,39 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'add_question_screen.dart';
 import 'host_screen.dart';
 import 'participant_screen.dart';
 import 'question_list_screen.dart';
+import 'sync/sync_channel.dart';
+
+/// Przeglądarka zablokowała okno planszy — drugie kliknięcie (nowy gest
+/// użytkownika) zwykle przechodzi przez blokadę wyskakujących okien.
+void _showBoardBlockedDialog(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Przeglądarka zablokowała okno planszy'),
+      content: const Text(
+        'Kliknij „Otwórz planszę”. Jeśli to nie pomoże, zezwól na wyskakujące '
+        'okna dla tej strony (ikona w pasku adresu) albo otwórz ręcznie '
+        'ten sam adres z końcówką #/board.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Zamknij'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (openBoardWindow()) Navigator.pop(dialogContext);
+          },
+          child: const Text('Otwórz planszę'),
+        ),
+      ],
+    ),
+  );
+}
 
 class HomeScreen extends StatelessWidget {
   @override
@@ -53,7 +83,7 @@ class HomeScreen extends StatelessWidget {
                             Icon(Icons.info_outline, color: Colors.deepPurple),
                             SizedBox(width: 8),
                             Text(
-                              'Jak uruchomić dwie instancje:',
+                              'Gra na dwóch oknach:',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -64,25 +94,16 @@ class HomeScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 12),
                         Text(
-                          '1. Terminal 1: flutter run -t lib/main_participants.dart -d chrome --web-port=8085',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                            backgroundColor: Colors.grey[200],
-                          ),
-                        ),
+                            '1. Kliknij "Uruchom grę (oba ekrany)" — plansza otworzy się w nowym oknie.'),
                         SizedBox(height: 8),
                         Text(
-                          '2. Terminal 2: flutter run -t lib/main_host.dart -d chrome --web-port=8086',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                            backgroundColor: Colors.grey[200],
-                          ),
-                        ),
+                            '2. Przeciągnij okno planszy na projektor i włącz pełny ekran.'),
                         SizedBox(height: 8),
                         Text(
-                          '✅ Oba ekrany będą zsynchronizowane przez SharedPreferences!',
+                            '3. Prowadź grę z tego okna (ekran prowadzącego).'),
+                        SizedBox(height: 8),
+                        Text(
+                          '✅ Okna synchronizują się same — bez internetu i bez serwera.',
                           style: TextStyle(
                             color: Colors.green[700],
                             fontWeight: FontWeight.w500,
@@ -97,20 +118,14 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 20.0),
                   child: ElevatedButton(
                     onPressed: () {
-                      // Otwórz ekran uczestników
+                      // Plansza w nowym oknie (na projektor), a w tym oknie
+                      // ekran prowadzącego. Okna synchronizuje GameSync.
+                      final opened = openBoardWindow();
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                            builder: (context) => ParticipantScreen()),
+                        MaterialPageRoute(builder: (context) => HostScreen()),
                       );
-
-                      // Po krótkiej chwili otwórz ekran prowadzącego
-                      Future.delayed(Duration(milliseconds: 500), () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => HostScreen()),
-                        );
-                      });
+                      if (!opened && kIsWeb) _showBoardBlockedDialog(context);
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.purple,

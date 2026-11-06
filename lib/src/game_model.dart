@@ -13,43 +13,10 @@ class GameModel extends ChangeNotifier {
   int debugPoints = 0;
   int finalPoints = 0;
 
-  // Synchronization service reference
-  dynamic syncService;
-
   GameModel(
     this.questions,
     this.finalQuestions,
   );
-
-  void setSyncService(dynamic service) {
-    syncService = service;
-    if (kDebugMode) {
-      print('GameModel: Sync service set at ${DateTime.now()}');
-    }
-  }
-
-  @override
-  void notifyListeners() {
-    super.notifyListeners();
-    _triggerSync();
-  }
-
-  void _triggerSync() {
-    if (syncService != null) {
-      try {
-        if (kDebugMode) {
-          print('GameModel: Triggering sync at ${DateTime.now()}');
-        }
-        syncService.saveGameState();
-      } catch (e) {
-        debugPrint('Sync trigger error: $e');
-      }
-    } else {
-      if (kDebugMode) {
-        print('GameModel: Sync service is null, cannot trigger sync');
-      }
-    }
-  }
 
   List<TeamModel> teams = [
     TeamModel(
@@ -149,6 +116,74 @@ class GameModel extends ChangeNotifier {
         element.isShown = false;
       });
     });
+    notifyListeners();
+  }
+
+  /// Pełny stan gry do synchronizacji między oknami (bez treści pytań —
+  /// każde okno ładuje te same pytania z assetów).
+  Map<String, dynamic> toSyncJson() => {
+        'currentQuestionIndex': currentQuestionIndex,
+        'isFinishedFirstStage': isFinishedFirstStage,
+        'isRunIntro': isRunIntro,
+        'isRunFinal': isRunFinal,
+        'multiplier': multiplier,
+        'debugPoints': debugPoints,
+        'finalPoints': finalPoints,
+        'teams': teams
+            .map((team) => {
+                  'name': team.name,
+                  'points': team.points,
+                  'errorsForQuestion': team.errorsForQuestion,
+                  'errorForBattle': team.errorForBattle,
+                })
+            .toList(),
+        'questions': _questionsToSyncJson(questions),
+        'finalQuestions': _questionsToSyncJson(finalQuestions),
+      };
+
+  /// Nadpisuje stan danymi z [toSyncJson] innego okna i odświeża widoki.
+  void applySyncJson(Map<String, dynamic> state) {
+    currentQuestionIndex = state['currentQuestionIndex'] as int;
+    isFinishedFirstStage = state['isFinishedFirstStage'] as bool;
+    isRunIntro = state['isRunIntro'] as bool;
+    isRunFinal = state['isRunFinal'] as bool;
+    multiplier = state['multiplier'] as int;
+    debugPoints = state['debugPoints'] as int;
+    finalPoints = state['finalPoints'] as int;
+
+    final teamsJson = state['teams'] as List;
+    for (var i = 0; i < teamsJson.length && i < teams.length; i++) {
+      final t = teamsJson[i] as Map<String, dynamic>;
+      teams[i]
+        ..name = t['name'] as String
+        ..points = t['points'] as int
+        ..errorsForQuestion = t['errorsForQuestion'] as int
+        ..errorForBattle = t['errorForBattle'] as bool;
+    }
+
+    _applyQuestionsSyncJson(questions, state['questions'] as List);
+    _applyQuestionsSyncJson(finalQuestions, state['finalQuestions'] as List);
+    notifyListeners();
+  }
+
+  static List<Map<String, dynamic>> _questionsToSyncJson(
+          List<QuestionModel> list) =>
+      list
+          .map((q) => {
+                'isShownQuestion': q.isShownQuestion,
+                'answers': q.answers.map((a) => a.isShown).toList(),
+              })
+          .toList();
+
+  static void _applyQuestionsSyncJson(List<QuestionModel> list, List json) {
+    for (var i = 0; i < json.length && i < list.length; i++) {
+      final q = json[i] as Map<String, dynamic>;
+      list[i].isShownQuestion = q['isShownQuestion'] as bool;
+      final answers = q['answers'] as List;
+      for (var j = 0; j < answers.length && j < list[i].answers.length; j++) {
+        list[i].answers[j].isShown = answers[j] as bool;
+      }
+    }
   }
 
   Future<void> showAnswer(int i) async {
@@ -186,7 +221,27 @@ class GameModel extends ChangeNotifier {
   }
 
   badAnswerForBattle(TeamModel team) async {
+    team.errorForBattle = true;
     playSound('assets/audio/bad_answer.mp3');
+    notifyListeners();
+  }
+
+  /// Czy trwa pojedynek o pytanie (nie odkryto jeszcze żadnej odpowiedzi).
+  bool get isBattle => currentAnswers.every((answer) => !answer.isShown);
+
+  /// Błąd drużyny — w pojedynku jeden duży X, potem do trzech małych.
+  void markError(TeamModel team) {
+    if (isBattle) {
+      badAnswerForBattle(team);
+    } else if (team.errorsForQuestion < 3) {
+      badAnswer(team);
+    }
+  }
+
+  /// Ręczna korekta: dodaje [debugPoints] drużynie (bez mnożnika) i zeruje licznik.
+  void addManualPoints(TeamModel team) {
+    team.points += debugPoints;
+    debugPoints = 0;
     notifyListeners();
   }
 

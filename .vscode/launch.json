@@ -1,56 +1,39 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "FamiliadaFinal",
-            "program": "lib/main_final.dart",
+            // Build release + serwer + dwa okna Chrome (plansza i prowadzący).
+            "name": "Familiada — 2 ekrany (release)",
+            "type": "node-terminal",
             "request": "launch",
-            "type": "dart",
-            "flutterMode": "debug",
+            "command": "./Familiada.command",
+            "cwd": "${workspaceFolder}"
         },
         {
-            "name": "familiada",
-            "request": "launch",
-            "type": "dart"
-        },
-        {
-            "name": "familiada (profile mode)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "profile"
-        },
-        {
-            "name": "familiada (release mode)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "release"
-        },
-        {
-            "name": "familiada (web)",
-            "request": "launch",
-            "type": "dart",
-            "deviceId": "chrome",
-            "flutterMode": "debug"
-        },
-        {
-            "name": "FamiliadaFinal (web)",
-            "program": "lib/main_final.dart",
-            "request": "launch",
-            "type": "dart",
-            "deviceId": "chrome",
-            "flutterMode": "debug"
-        },
-        {
-            "name": "Add Question Screen (web)",
+            "name": "Familiada (web, release) — menu",
             "program": "lib/main.dart",
             "request": "launch",
             "type": "dart",
             "deviceId": "chrome",
-            "flutterMode": "debug",
-            "args": ["--dart-define=START_SCREEN=add_question"]
+            "flutterMode": "release",
+            // Flagi dla `flutter run` idą w toolArgs (args trafiają do samej aplikacji).
+            "toolArgs": ["--web-port=8080"]
+        },
+        {
+            "name": "Familiada (web, debug) — jedno okno",
+            "program": "lib/main.dart",
+            "request": "launch",
+            "type": "dart",
+            "deviceId": "chrome",
+            "flutterMode": "debug"
+        },
+        {
+            "name": "Familiada Finał (web)",
+            "program": "lib/main_final.dart",
+            "request": "launch",
+            "type": "dart",
+            "deviceId": "chrome",
+            "flutterMode": "debug"
         }
     ]
 }

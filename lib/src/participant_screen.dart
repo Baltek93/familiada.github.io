@@ -5,6 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 class ParticipantScreen extends StatefulWidget {
+  /// Plansza tylko do wyświetlania (okno na projektor) — sterowanie jest
+  /// na ekranie prowadzącego.
+  final bool readOnly;
+
+  ParticipantScreen({this.readOnly = false});
+
   @override
   _ParticipantScreenState createState() => _ParticipantScreenState();
 }
@@ -15,7 +21,9 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
   @override
   void initState() {
     super.initState();
-    ServicesBinding.instance.keyboard.addHandler(_onKey);
+    if (!widget.readOnly) {
+      ServicesBinding.instance.keyboard.addHandler(_onKey);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       gameModel?.runIntro();
     });
@@ -38,15 +46,17 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
                 );
 
         return Scaffold(
-          appBar: AppBar(
-            title: null,
-            leading: BackButton(
-              onPressed: () {
-                gameModel.reset();
-                Navigator.pop(context);
-              },
-            ),
-          ),
+          appBar: widget.readOnly
+              ? null
+              : AppBar(
+                  title: null,
+                  leading: BackButton(
+                    onPressed: () {
+                      gameModel.reset();
+                      Navigator.pop(context);
+                    },
+                  ),
+                ),
           body: gameModel.isFinishedFirstStage
               ? summaryScreen(gameModel, context)
               : Row(
@@ -56,6 +66,7 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
                     TeamWidget(
                       team: gameModel.teams[0],
                       game: gameModel,
+                      readOnly: widget.readOnly,
                     ),
                     Expanded(
                       child: Padding(
@@ -64,101 +75,130 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.max,
-                              children: [
-                                GestureDetector(
-                                  onTap: () => gameModel.showCurrentQuestion(),
-                                  child: Text(
-                                    gameModel.currentQuestion.isShownQuestion
-                                        ? '${gameModel.currentQuestion.questionTitle}'
-                                        : questionHideText(gameModel
-                                            .currentQuestion
-                                            .questionTitle
-                                            .length),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineMedium,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                                SizedBox(height: 20),
-                                ...gameModel.currentAnswers
-                                    .map((answer) => Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 32),
-                                          child: GestureDetector(
-                                            onTap: () {
-                                              gameModel.showAnswer(gameModel
-                                                  .currentAnswers
-                                                  .indexOf(answer));
-                                            },
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              children: [
-                                                Row(
+                            // Przewija zamiast nachodzić, gdy okno jest małe.
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.max,
+                                  children: [
+                                    GestureDetector(
+                                      onTap: widget.readOnly
+                                          ? null
+                                          : () =>
+                                              gameModel.showCurrentQuestion(),
+                                      child: Text(
+                                        gameModel
+                                                .currentQuestion.isShownQuestion
+                                            ? '${gameModel.currentQuestion.questionTitle}'
+                                            : questionHideText(gameModel
+                                                .currentQuestion
+                                                .questionTitle
+                                                .length),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                    SizedBox(height: 20),
+                                    ...gameModel.currentAnswers
+                                        .map((answer) => Padding(
+                                              padding: const EdgeInsets.only(
+                                                  top: 32),
+                                              child: GestureDetector(
+                                                onTap: widget.readOnly
+                                                    ? null
+                                                    : () {
+                                                        gameModel.showAnswer(
+                                                            gameModel
+                                                                .currentAnswers
+                                                                .indexOf(
+                                                                    answer));
+                                                      },
+                                                child: Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment
+                                                          .spaceBetween,
                                                   children: [
-                                                    Text(
-                                                      (gameModel.currentAnswers
-                                                                      .indexOf(
-                                                                          answer) +
-                                                                  1)
-                                                              .toString() +
-                                                          ". ",
-                                                      style: answerTextStyle,
+                                                    Expanded(
+                                                      child: Row(
+                                                        children: [
+                                                          Text(
+                                                            (gameModel.currentAnswers
+                                                                            .indexOf(answer) +
+                                                                        1)
+                                                                    .toString() +
+                                                                ". ",
+                                                            style:
+                                                                answerTextStyle,
+                                                          ),
+                                                          // Przycina kropki/długie odpowiedzi
+                                                          // zamiast wychodzić poza ekran.
+                                                          Flexible(
+                                                            child: Text(
+                                                                answer.isShown ==
+                                                                        true
+                                                                    ? answer
+                                                                        .name
+                                                                    : anwerHideText,
+                                                                maxLines: 1,
+                                                                softWrap: false,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .clip,
+                                                                style:
+                                                                    answerTextStyle),
+                                                          ),
+                                                        ],
+                                                      ),
                                                     ),
                                                     Text(
-                                                        answer.isShown == true
-                                                            ? answer.name
-                                                            : anwerHideText,
-                                                        style: answerTextStyle),
+                                                      answer.isShown == true
+                                                          ? answer.points
+                                                              .toString()
+                                                          : anwerHidePointText,
+                                                      style: answerTextStyle,
+                                                    ),
                                                   ],
                                                 ),
-                                                Text(
-                                                  answer.isShown == true
-                                                      ? answer.points.toString()
-                                                      : anwerHidePointText,
-                                                  style: answerTextStyle,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ))
-                                    .toList(),
-                                SizedBox(height: 48),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      "Suma     " +
-                                          gameModel
-                                              .actualPointsQuestionShown()
-                                              .toString(),
-                                      style: answerTextStyle,
+                                              ),
+                                            ))
+                                        .toList(),
+                                    SizedBox(height: 48),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          "Suma     " +
+                                              gameModel
+                                                  .actualPointsQuestionShown()
+                                                  .toString(),
+                                          style: answerTextStyle,
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              ],
+                              ),
                             ),
-                            Row(children: [
-                              Text("Mnoznik"),
-                              ElevatedButton(
-                                child: Text("-"),
-                                onPressed: () {
-                                  gameModel.updateMultipler(-1);
-                                },
-                              ),
-                              Text(gameModel.multiplier.toString()),
-                              ElevatedButton(
-                                child: Text("+"),
-                                onPressed: () {
-                                  gameModel.updateMultipler(1);
-                                },
-                              ),
-                            ]),
+                            if (!widget.readOnly)
+                              Row(children: [
+                                Text("Mnoznik"),
+                                ElevatedButton(
+                                  child: Text("-"),
+                                  onPressed: () {
+                                    gameModel.updateMultipler(-1);
+                                  },
+                                ),
+                                Text(gameModel.multiplier.toString()),
+                                ElevatedButton(
+                                  child: Text("+"),
+                                  onPressed: () {
+                                    gameModel.updateMultipler(1);
+                                  },
+                                ),
+                              ]),
                           ],
                         ),
                       ),
@@ -166,6 +206,7 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
                     TeamWidget(
                       team: gameModel.teams[1],
                       game: gameModel,
+                      readOnly: widget.readOnly,
                     ),
                   ],
                 ),

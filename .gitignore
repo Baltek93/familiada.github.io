@@ -45,3 +45,5 @@ app.*.map.json
 private_assets/audio/*
 private_assets/images/*
 private_assets/questions.json
+# FVM
+.fvm/
