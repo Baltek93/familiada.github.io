@@ -4,7 +4,10 @@ import 'package:familiada/src/game_model.dart';
 import 'package:familiada/src/home_screen.dart';
 import 'package:familiada/src/host_screen.dart';
 import 'package:familiada/src/participant_screen.dart';
+import 'package:familiada/src/scoreboard_store.dart';
 import 'package:familiada/src/sync/game_sync.dart';
+import 'package:familiada/src/theme/app_theme.dart';
+import 'package:familiada/src/theme/theme_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -13,32 +16,43 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final questions = await readJson();
   final gameModel = GameModel(questions.first, questions.last);
+  // Tabela wyników przetrwa cały wieczór (zapis w przeglądarce).
+  await ScoreboardStore.attach(gameModel);
   // Synchronizacja stanu gry między oknami przeglądarki (BroadcastChannel).
   GameSync(gameModel);
-  runApp(MyApp(gameModel: gameModel));
+  final themeController = await ThemeController.load();
+  runApp(MyApp(gameModel: gameModel, themeController: themeController));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, required this.gameModel});
+  const MyApp({
+    super.key,
+    required this.gameModel,
+    required this.themeController,
+  });
 
   final GameModel gameModel;
+  final ThemeController themeController;
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: gameModel,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'SalsoFamiliada',
-        theme: ThemeData(
-          primarySwatch: Colors.blue,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: gameModel),
+        ChangeNotifierProvider.value(value: themeController),
+      ],
+      child: Consumer<ThemeController>(
+        builder: (context, themes, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'SalsoFamiliada',
+          theme: buildAppTheme(themes.theme),
+          // Na webie trasę wybiera adres: /#/host (prowadzący), /#/board (plansza).
+          routes: {
+            '/': (context) => HomeScreen(),
+            '/host': (context) => HostScreen(),
+            '/board': (context) => ParticipantScreen(readOnly: true),
+          },
         ),
-        // Na webie trasę wybiera adres: /#/host (prowadzący), /#/board (plansza).
-        routes: {
-          '/': (context) => HomeScreen(),
-          '/host': (context) => HostScreen(),
-          '/board': (context) => ParticipantScreen(readOnly: true),
-        },
       ),
     );
   }

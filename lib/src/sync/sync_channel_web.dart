@@ -26,6 +26,28 @@ class _BroadcastSyncChannel implements SyncChannel {
 
 SyncChannel createSyncChannel(String name) => _BroadcastSyncChannel(name);
 
-/// Zwraca false, gdy przeglądarka zablokowała okno (popup blocker).
-bool openBoardWindow() =>
-    web.window.open('#/board', 'familiada_board', 'popup') != null;
+/// Otwiera okno planszy albo wysuwa już otwarte. Zwraca false, gdy
+/// przeglądarka zablokowała okno (popup blocker).
+///
+/// Już otwartego okna nie nawigujemy ponownie: Flutter potraktowałby
+/// nawigację na ten sam adres jak przycisk „wstecz” i zamknął planszę
+/// (w oknie na projektorze zostałoby menu).
+bool openBoardWindow() {
+  // Pusty adres: istniejące okno o tej nazwie zostaje bez zmian,
+  // nowe otwiera się jako about:blank.
+  final board = web.window.open('', 'familiada_board', 'popup');
+  if (board == null) return false;
+
+  var isNew = true;
+  try {
+    isNew = board.location.href == 'about:blank';
+  } catch (_) {
+    // Brak dostępu do adresu — traktujemy jak nowe okno.
+  }
+  if (isNew) {
+    final here = web.window.location;
+    board.location.href = '${here.origin}${here.pathname}#/board';
+  }
+  board.focus();
+  return true;
+}

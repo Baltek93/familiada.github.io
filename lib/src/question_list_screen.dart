@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import 'theme/app_theme.dart';
 import 'package:flutter/services.dart';
 
 import 'database/database_helper.dart';
@@ -118,7 +120,7 @@ class _QuestionListScreenState extends State<QuestionListScreen>
                 Container(
                   padding: EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.grey[200],
+                    color: context.palette.codeBackground,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: SelectableText(
@@ -173,12 +175,13 @@ class _QuestionListScreenState extends State<QuestionListScreen>
             SizedBox(height: 4),
             Text(
               '${question.answers.length} odpowiedzi',
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 12, color: context.palette.mutedText),
             ),
             if (question.createdAt != null)
               Text(
                 'Utworzone: ${_formatDate(question.createdAt!)}',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style:
+                    TextStyle(fontSize: 12, color: context.palette.mutedText),
               ),
           ],
         ),
@@ -216,14 +219,15 @@ class _QuestionListScreenState extends State<QuestionListScreen>
                             padding: EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.1),
+                              color:
+                                  context.palette.tag.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               '${answer.points}',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.blue[700],
+                                color: context.palette.tag,
                               ),
                             ),
                           ),
@@ -254,11 +258,11 @@ class _QuestionListScreenState extends State<QuestionListScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.quiz, size: 64, color: Colors.grey[400]),
+            Icon(Icons.quiz, size: 64, color: context.palette.mutedText),
             SizedBox(height: 16),
             Text(
               'Brak pytań w tej kategorii',
-              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 16, color: context.palette.mutedText),
             ),
           ],
         ),
@@ -277,8 +281,8 @@ class _QuestionListScreenState extends State<QuestionListScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text('Zapisane pytania'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
+        backgroundColor: context.palette.adminAppBar,
+        foregroundColor: context.palette.hostAppBarForeground,
         bottom: TabBar(
           controller: _tabController,
           labelColor: Colors.white,

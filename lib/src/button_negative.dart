@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'theme/app_theme.dart';
+
 class ButtonNegative extends StatelessWidget {
   /// Gdy null — sam wskaźnik X (plansza tylko do wyświetlania).
   final VoidCallback? onPressed;
@@ -15,12 +17,16 @@ class ButtonNegative extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final label = Text(
       isShowX ? "X" : "",
       style: TextStyle(
         fontSize: 50,
-        color: onPressed == null ? Colors.red : null,
+        color: onPressed == null ? palette.errorX : null,
         fontWeight: onPressed == null ? FontWeight.bold : null,
+        shadows: onPressed == null && palette.boardGlow != null
+            ? [Shadow(color: palette.errorX, blurRadius: 18)]
+            : null,
       ),
     );
     return SizedBox(
@@ -29,7 +35,7 @@ class ButtonNegative extends StatelessWidget {
       child: onPressed == null
           ? DecoratedBox(
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade400, width: 2),
+                border: Border.all(color: palette.errorBoxBorder, width: 2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(child: label),

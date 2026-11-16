@@ -15,6 +15,9 @@ fvm flutter pub get  # pobiera paczki
 
 ## Start jednym kliknięciem (najprościej)
 
+`./Familiada.command menu` otwiera samo menu (zamiast planszy i prowadzącego).
+
+
 Kliknij dwukrotnie **`Familiada.command`** w Finderze (albo `./Familiada.command` w terminalu). Skrypt:
 
 1. buduje grę, jeśli to pierwszy raz albo zmieniły się kod/pytania (wtedy potrzebny jest Flutter przez FVM),
@@ -93,6 +96,50 @@ Całą grę prowadzisz z okna prowadzącego — plansza tylko wyświetla, nie ma
 | R | reset pytań (z potwierdzeniem) |
 
 Tryb jednego okna („Tylko ekran uczestników” w menu) działa jak dawniej — z przyciskami na planszy.
+
+## Tabela wyników (cały wieczór)
+
+Do tabeli wejdziesz na trzy sposoby:
+- **z menu** — przycisk **„Tabela wyników”** otwiera planszę z tabelą (w nowym oknie) i edytor tabeli u prowadzącego,
+- **po Familiadzie** — po ostatnim pytaniu plansza **sama** pokazuje tabelę jako ekran końcowy,
+- **w każdej chwili** — przełącznik **„Projektor: Familiada | Tabela wyników”** w pasku ekranu prowadzącego.
+
+„Uruchom grę (oba ekrany)” zawsze wraca na planszy do Familiady.
+
+W trybie tabeli prowadzący edytuje:
+- **nazwy drużyn** — te same nazwy są w Familiadzie,
+- **konkurencje** — „Dodaj konkurencję”, nazwa, punkty każdej drużyny, ✕ usuwa wiersz,
+- **litery szyfru** — każda drużyna zbiera swoje; wpisana litera od razu pojawia się na planszy (z animacją).
+
+Wiersz **Familiada** bierze punkty prosto z gry. Pod tabelą jest **suma punktów** i **zebrany szyfr** każdej drużyny.
+
+### Gdzie zapisują się wyniki
+
+Przy starcie przez **`Familiada.command`** (albo VS Code: „Familiada — 2 ekrany / menu (release)”) każda zmiana w tabeli zapisuje się na bieżąco do plików w folderze gry:
+- `wyniki/wyniki.json` — dane tabeli (gra wczytuje je przy każdym uruchomieniu),
+- `wyniki/wyniki.csv` — ta sama tabela do otwarcia w Excelu.
+
+Dzięki temu wyniki są przy każdym uruchomieniu, niezależnie od przeglądarki. Dodatkowo kopia zapisuje się w przeglądarce; przy starcie gra bierze nowszą z dwóch kopii. Folder `wyniki/` jest poza gitem.
+
+> `flutter run -d chrome` za każdym razem startuje Chrome z **pustym profilem**, więc bez serwera gry wyniki znikają po zamknięciu. Edytor tabeli pokazuje, czy zapis do pliku działa.
+
+W edytorze tabeli są też przyciski: **Eksport do Excela (CSV)**, **Kopia zapasowa (JSON)** i **Wczytaj kopię**. Punkty z Familiady zapisują się w tabeli na stałe — nie znikną po restarcie gry. „Wyczyść tabelę” usuwa konkurencje i litery (np. po próbie przed imprezą). W trybie tabeli skróty klawiszowe Familiady są wyłączone, żeby wpisywanie punktów nie odkrywało odpowiedzi.
+
+## Filmik na start
+
+Na ekranie prowadzącego, w karcie **„Filmik na start”**, kliknij **„Odtwórz filmik na planszy”** — filmik leci na pełnym ekranie planszy, a po nim gra dżingiel Familiady. **„Pomiń filmik”** przerywa go w dowolnym momencie, **„Tylko dżingiel”** gra sam dżingiel.
+
+- Najpierw przeciągnij planszę na projektor i włącz pełny ekran, dopiero potem puść filmik.
+- Jeśli nikt jeszcze nie kliknął w okno planszy, przeglądarka nie pozwala na dźwięk — filmik rusza wtedy **bez dźwięku** z napisem „Kliknij, aby włączyć dźwięk”. Jedno kliknięcie w planszę włącza dźwięk. Najprościej: kliknij raz w planszę przed puszczeniem filmiku.
+- Plik: `assets/video/binczarowa_44.mp4`. Jest **poza gitem** (prywatny, 54 MB) — na innym komputerze trzeba go skopiować ręcznie. Bez pliku gra działa, a przycisk po prostu od razu przechodzi do dżingla.
+- Inny filmik: podmień plik (ta sama nazwa) albo zmień `GameModel.introVideoAsset`. Plik MP4 (H.264) najlepiej z metadanymi na początku: `ffmpeg -i wejście.mp4 -c copy -movflags +faststart assets/video/binczarowa_44.mp4`.
+
+## Motywy
+
+Domyślny jest motyw **Kosmiczny** (gwiezdne tło, neonowe napisy, kosmiczne ikony). Obecny wygląd jest dostępny jako **Klasyczny**. Przełącznik **„Motyw: …”** jest w prawym górnym rogu menu — wybór jest zapamiętany i od razu zmienia też otwartą planszę.
+
+- Kolory, ikony i czcionki są w `lib/src/theme/app_theme.dart` (`FamiliadaPalette`, `FamiliadaIcons`, `CosmicColors`). Ekrany nie mają kolorów wpisanych na sztywno — nowy motyw to nowa paleta + wpis w `AppThemeId`.
+- Czcionki **Audiowide** (nagłówki, plansza) i **Rajdhani** (tekst) są w `assets/fonts` (licencja OFL) — działają bez internetu.
 
 ## Pytania
 

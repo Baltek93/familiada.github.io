@@ -47,3 +47,10 @@ private_assets/images/*
 private_assets/questions.json
 # FVM
 .fvm/
+
+# Filmik na start — prywatny i duży, nie trafia do gita (gra działa też bez niego)
+assets/video/*
+!assets/video/.gitkeep
+
+# Wyniki z wieczoru (zapisywane przez serwer gry) — prywatne
+wyniki/

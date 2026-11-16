@@ -4,6 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'intro_video.dart';
+import 'scoreboard.dart';
+import 'scoreboard_view.dart';
+import 'theme/app_theme.dart';
+import 'theme/starfield.dart';
+
 class ParticipantScreen extends StatefulWidget {
   /// Plansza tylko do wyświetlania (okno na projektor) — sterowanie jest
   /// na ekranie prowadzącego.
@@ -18,15 +24,22 @@ class ParticipantScreen extends StatefulWidget {
 class _ParticipantScreenState extends State<ParticipantScreen> {
   GameModel? gameModel;
 
+  /// Poprzedni stan filmiku — do wykrycia startu i końca.
+  bool _videoWasPlaying = false;
+
   @override
   void initState() {
     super.initState();
     if (!widget.readOnly) {
       ServicesBinding.instance.keyboard.addHandler(_onKey);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      gameModel?.runIntro();
-    });
+    // Na planszy (okno na projektor) dżingiel gra po filmiku na start,
+    // a nie od razu po otwarciu okna.
+    if (!widget.readOnly) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        gameModel?.runIntro();
+      });
+    }
   }
 
   @override
@@ -40,16 +53,44 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
     return Consumer<GameModel>(
       builder: (context, gameModel, child) {
         this.gameModel = gameModel;
-        final answerTextStyle =
-            Theme.of(context).textTheme.headlineLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                );
+        _onVideoStateChanged(gameModel);
+        if (gameModel.introVideoPlaying) {
+          return Scaffold(
+            backgroundColor: Colors.black,
+            body: IntroVideo(
+              asset: GameModel.introVideoAsset,
+              onFinished: gameModel.stopIntroVideo,
+            ),
+          );
+        }
+        if (gameModel.boardMode == BoardMode.scoreboard) {
+          return const Scaffold(body: ScoreboardView());
+        }
+        final palette = context.palette;
+        final glow = palette.boardGlow == null
+            ? null
+            : [Shadow(color: palette.boardGlow!, blurRadius: 14)];
+        final answerTextStyle = Theme.of(context)
+            .textTheme
+            .headlineLarge
+            ?.copyWith(
+              color: palette.boardText ?? Theme.of(context).colorScheme.primary,
+              shadows: glow,
+            );
 
         return Scaffold(
+          backgroundColor: palette.boardBackground,
           appBar: widget.readOnly
               ? null
               : AppBar(
                   title: null,
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.movie),
+                      tooltip: 'Odtwórz filmik na start',
+                      onPressed: gameModel.startIntroVideo,
+                    ),
+                  ],
                   leading: BackButton(
                     onPressed: () {
                       gameModel.reset();
@@ -57,162 +98,185 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
                     },
                   ),
                 ),
-          body: gameModel.isFinishedFirstStage
-              ? summaryScreen(gameModel, context)
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TeamWidget(
-                      team: gameModel.teams[0],
-                      game: gameModel,
-                      readOnly: widget.readOnly,
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                            left: 16, right: 16, bottom: 16),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            // Przewija zamiast nachodzić, gdy okno jest małe.
-                            Flexible(
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.max,
-                                  children: [
-                                    GestureDetector(
-                                      onTap: widget.readOnly
-                                          ? null
-                                          : () =>
-                                              gameModel.showCurrentQuestion(),
-                                      child: Text(
-                                        gameModel
-                                                .currentQuestion.isShownQuestion
-                                            ? '${gameModel.currentQuestion.questionTitle}'
-                                            : questionHideText(gameModel
-                                                .currentQuestion
-                                                .questionTitle
-                                                .length),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineMedium,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                    SizedBox(height: 20),
-                                    ...gameModel.currentAnswers
-                                        .map((answer) => Padding(
-                                              padding: const EdgeInsets.only(
-                                                  top: 32),
-                                              child: GestureDetector(
-                                                onTap: widget.readOnly
-                                                    ? null
-                                                    : () {
-                                                        gameModel.showAnswer(
-                                                            gameModel
-                                                                .currentAnswers
-                                                                .indexOf(
-                                                                    answer));
-                                                      },
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    Expanded(
-                                                      child: Row(
-                                                        children: [
-                                                          Text(
-                                                            (gameModel.currentAnswers
-                                                                            .indexOf(answer) +
-                                                                        1)
-                                                                    .toString() +
-                                                                ". ",
-                                                            style:
-                                                                answerTextStyle,
-                                                          ),
-                                                          // Przycina kropki/długie odpowiedzi
-                                                          // zamiast wychodzić poza ekran.
-                                                          Flexible(
-                                                            child: Text(
-                                                                answer.isShown ==
-                                                                        true
-                                                                    ? answer
-                                                                        .name
-                                                                    : anwerHideText,
-                                                                maxLines: 1,
-                                                                softWrap: false,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .clip,
-                                                                style:
-                                                                    answerTextStyle),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      answer.isShown == true
-                                                          ? answer.points
-                                                              .toString()
-                                                          : anwerHidePointText,
-                                                      style: answerTextStyle,
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ))
-                                        .toList(),
-                                    SizedBox(height: 48),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          "Suma     " +
-                                              gameModel
-                                                  .actualPointsQuestionShown()
-                                                  .toString(),
-                                          style: answerTextStyle,
+          body: ThemedBackground(
+            color: palette.boardBackground,
+            child: gameModel.isFinishedFirstStage
+                ? summaryScreen(gameModel, context)
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TeamWidget(
+                        team: gameModel.teams[0],
+                        game: gameModel,
+                        readOnly: widget.readOnly,
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                              left: 16, right: 16, bottom: 16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              // Przewija zamiast nachodzić, gdy okno jest małe.
+                              Flexible(
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.max,
+                                    children: [
+                                      GestureDetector(
+                                        onTap: widget.readOnly
+                                            ? null
+                                            : () =>
+                                                gameModel.showCurrentQuestion(),
+                                        child: Text(
+                                          gameModel.currentQuestion
+                                                  .isShownQuestion
+                                              ? '${gameModel.currentQuestion.questionTitle}'
+                                              : questionHideText(gameModel
+                                                  .currentQuestion
+                                                  .questionTitle
+                                                  .length),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .headlineMedium
+                                              ?.copyWith(
+                                                  color:
+                                                      palette.boardTitleText),
+                                          textAlign: TextAlign.center,
                                         ),
-                                      ],
-                                    ),
-                                  ],
+                                      ),
+                                      SizedBox(height: 20),
+                                      ...gameModel.currentAnswers
+                                          .map((answer) => Padding(
+                                                padding: const EdgeInsets.only(
+                                                    top: 32),
+                                                child: GestureDetector(
+                                                  onTap: widget.readOnly
+                                                      ? null
+                                                      : () {
+                                                          gameModel.showAnswer(
+                                                              gameModel
+                                                                  .currentAnswers
+                                                                  .indexOf(
+                                                                      answer));
+                                                        },
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceBetween,
+                                                    children: [
+                                                      Expanded(
+                                                        child: Row(
+                                                          children: [
+                                                            Text(
+                                                              (gameModel.currentAnswers
+                                                                              .indexOf(answer) +
+                                                                          1)
+                                                                      .toString() +
+                                                                  ". ",
+                                                              style:
+                                                                  answerTextStyle,
+                                                            ),
+                                                            // Przycina kropki/długie odpowiedzi
+                                                            // zamiast wychodzić poza ekran.
+                                                            Flexible(
+                                                              child: Text(
+                                                                  answer.isShown ==
+                                                                          true
+                                                                      ? answer
+                                                                          .name
+                                                                      : anwerHideText,
+                                                                  maxLines: 1,
+                                                                  softWrap:
+                                                                      false,
+                                                                  overflow:
+                                                                      TextOverflow
+                                                                          .clip,
+                                                                  style:
+                                                                      answerTextStyle),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        answer.isShown == true
+                                                            ? answer.points
+                                                                .toString()
+                                                            : anwerHidePointText,
+                                                        style: answerTextStyle,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ))
+                                          .toList(),
+                                      SizedBox(height: 48),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            "Suma     " +
+                                                gameModel
+                                                    .actualPointsQuestionShown()
+                                                    .toString(),
+                                            style: answerTextStyle,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (!widget.readOnly)
-                              Row(children: [
-                                Text("Mnoznik"),
-                                ElevatedButton(
-                                  child: Text("-"),
-                                  onPressed: () {
-                                    gameModel.updateMultipler(-1);
-                                  },
-                                ),
-                                Text(gameModel.multiplier.toString()),
-                                ElevatedButton(
-                                  child: Text("+"),
-                                  onPressed: () {
-                                    gameModel.updateMultipler(1);
-                                  },
-                                ),
-                              ]),
-                          ],
+                              if (!widget.readOnly)
+                                Row(children: [
+                                  Text("Mnoznik"),
+                                  ElevatedButton(
+                                    child: Text("-"),
+                                    onPressed: () {
+                                      gameModel.updateMultipler(-1);
+                                    },
+                                  ),
+                                  Text(gameModel.multiplier.toString()),
+                                  ElevatedButton(
+                                    child: Text("+"),
+                                    onPressed: () {
+                                      gameModel.updateMultipler(1);
+                                    },
+                                  ),
+                                ]),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    TeamWidget(
-                      team: gameModel.teams[1],
-                      game: gameModel,
-                      readOnly: widget.readOnly,
-                    ),
-                  ],
-                ),
+                      TeamWidget(
+                        team: gameModel.teams[1],
+                        game: gameModel,
+                        readOnly: widget.readOnly,
+                      ),
+                    ],
+                  ),
+          ),
         );
       },
     );
+  }
+
+  /// Start filmiku wycisza bieżący dźwięk; koniec filmiku odpala dżingiel.
+  void _onVideoStateChanged(GameModel gameModel) {
+    final playing = gameModel.introVideoPlaying;
+    if (playing == _videoWasPlaying) return;
+    _videoWasPlaying = playing;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (playing) {
+        gameModel.stopSound();
+      } else {
+        gameModel.playSound('assets/audio/intro.mp3');
+      }
+    });
   }
 
   Widget summaryScreen(GameModel gameModel, BuildContext context) {
@@ -223,7 +287,10 @@ class _ParticipantScreenState extends State<ParticipantScreen> {
         children: [
           Text(
             "Wygrała druzyna ${winTeam.name}\nSuma punktów wyniosła: ${winTeam.points}",
-            style: Theme.of(context).textTheme.titleLarge,
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(color: context.palette.boardTitleText),
           ),
           // SizedBox(
           //   height: 20,

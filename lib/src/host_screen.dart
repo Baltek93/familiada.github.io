@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'game_model.dart';
+import 'scoreboard.dart';
+import 'scoreboard_editor.dart';
+import 'theme/app_theme.dart';
+import 'theme/starfield.dart';
 
 /// Ekran prowadzącego — pełne sterowanie grą. Plansza (/#/board) tylko
 /// wyświetla stan, który się tu zmienia.
@@ -13,6 +17,9 @@ class HostScreen extends StatefulWidget {
 
 class _HostScreenState extends State<HostScreen> {
   bool _dialogOpen = false;
+
+  FamiliadaPalette get _p => context.palette;
+  FamiliadaIcons get _i => context.icons;
 
   @override
   void initState() {
@@ -33,18 +40,29 @@ class _HostScreenState extends State<HostScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Ekran prowadzącego'),
-            backgroundColor: Colors.deepPurple,
-            foregroundColor: Colors.white,
+            backgroundColor: _p.hostAppBar,
+            foregroundColor: _p.hostAppBarForeground,
             leading: BackButton(
               onPressed: () {
                 Navigator.pop(context);
               },
             ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: _BoardModeSwitch(gameModel: gameModel),
+              ),
+            ],
           ),
-          backgroundColor: Colors.grey[100],
-          body: gameModel.isFinishedFirstStage
-              ? _buildFinalStageView(gameModel)
-              : _buildQuestionView(gameModel),
+          backgroundColor: _p.hostBackground,
+          body: ThemedBackground(
+            color: _p.hostBackground,
+            child: gameModel.boardMode == BoardMode.scoreboard
+                ? const ScoreboardEditor()
+                : gameModel.isFinishedFirstStage
+                    ? _buildFinalStageView(gameModel)
+                    : _buildQuestionView(gameModel),
+          ),
         );
       },
     );
@@ -86,14 +104,14 @@ class _HostScreenState extends State<HostScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.help_outline, color: Colors.deepPurple),
+                      Icon(_i.question, color: _p.accent),
                       const SizedBox(width: 8),
                       Text(
                         'Pytanie ${gameModel.currentQuestionIndex + 1}/${gameModel.questions.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.deepPurple,
+                          color: _p.accent,
                         ),
                       ),
                     ],
@@ -104,12 +122,12 @@ class _HostScreenState extends State<HostScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: gameModel.currentQuestion.isShownQuestion
-                          ? Colors.green[50]
-                          : Colors.orange[50],
+                          ? _p.revealedSurface
+                          : _p.hiddenSurface,
                       border: Border.all(
                         color: gameModel.currentQuestion.isShownQuestion
-                            ? Colors.green
-                            : Colors.orange,
+                            ? _p.revealed
+                            : _p.hidden,
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -128,8 +146,8 @@ class _HostScreenState extends State<HostScreen> {
                         : 'Pytanie ukryte — kliknij, aby pokazać (Spacja)',
                     style: TextStyle(
                       color: gameModel.currentQuestion.isShownQuestion
-                          ? Colors.green[700]
-                          : Colors.orange[700],
+                          ? _p.revealed
+                          : _p.hidden,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -148,15 +166,15 @@ class _HostScreenState extends State<HostScreen> {
             const SizedBox(width: 12),
             Text(
               'kliknij, aby odkryć (1–${gameModel.currentAnswers.length})',
-              style: TextStyle(color: Colors.grey[600]),
+              style: TextStyle(color: _p.pendingText),
             ),
             const Spacer(),
             Text(
               'Suma: ${gameModel.actualPointsQuestionShown()}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.deepPurple,
+                color: _p.accent,
               ),
             ),
           ],
@@ -171,12 +189,11 @@ class _HostScreenState extends State<HostScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor:
-                        answer.isShown ? Colors.green : Colors.grey[300],
+                    backgroundColor: answer.isShown ? _p.revealed : _p.pending,
                     child: Text(
                       '${index + 1}',
                       style: TextStyle(
-                        color: answer.isShown ? Colors.white : Colors.grey[600],
+                        color: answer.isShown ? Colors.white : _p.pendingText,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -192,18 +209,18 @@ class _HostScreenState extends State<HostScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: answer.isShown ? Colors.green : Colors.grey[300],
+                      color: answer.isShown ? _p.revealed : _p.pending,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
                       '${answer.points} pkt',
                       style: TextStyle(
-                        color: answer.isShown ? Colors.white : Colors.grey[600],
+                        color: answer.isShown ? Colors.white : _p.pendingText,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  tileColor: answer.isShown ? Colors.green[50] : null,
+                  tileColor: answer.isShown ? _p.revealedSurface : null,
                   // Kliknięcie odkrywa odpowiedź na planszy.
                   onTap:
                       answer.isShown ? null : () => gameModel.showAnswer(index),
@@ -216,10 +233,64 @@ class _HostScreenState extends State<HostScreen> {
     );
   }
 
+  Widget _buildIntroVideoSection(GameModel gameModel) {
+    final playing = gameModel.introVideoPlaying;
+    return _section(
+      title: 'Filmik na start',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (playing)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.movie, size: 18, color: _p.revealed),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Filmik leci na planszy — po nim zagra dżingiel.',
+                      style: TextStyle(color: _p.revealed),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: playing
+                    ? OutlinedButton.icon(
+                        onPressed: gameModel.stopIntroVideo,
+                        icon: const Icon(Icons.skip_next),
+                        label: const Text('Pomiń filmik'),
+                      )
+                    : FilledButton.icon(
+                        onPressed: gameModel.startIntroVideo,
+                        icon: const Icon(Icons.play_arrow),
+                        label: const Text('Odtwórz filmik na planszy'),
+                      ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: playing
+                    ? null
+                    : () => gameModel.playSound('assets/audio/intro.mp3'),
+                child: const Text('Tylko dżingiel'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildControls(GameModel gameModel) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _buildIntroVideoSection(gameModel),
+        const SizedBox(height: 8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -264,16 +335,16 @@ class _HostScreenState extends State<HostScreen> {
             children: [
               FilledButton.icon(
                 onPressed: () => _nextQuestion(gameModel),
-                icon: const Icon(Icons.skip_next),
+                icon: Icon(_i.next),
                 label: Text(_isLastQuestion(gameModel)
                     ? 'Podsumowanie (N)'
                     : 'Następne pytanie (N)'),
               ),
               OutlinedButton.icon(
                 onPressed: () => _confirmReset(gameModel),
-                icon: const Icon(Icons.refresh),
+                icon: Icon(_i.reset),
                 label: const Text('Reset pytań (R)'),
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                style: OutlinedButton.styleFrom(foregroundColor: _p.danger),
               ),
             ],
           ),
@@ -308,11 +379,12 @@ class _HostScreenState extends State<HostScreen> {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: OutlinedButton(
+                        child: OutlinedButton.icon(
                           onPressed: gameModel.debugPoints != 0
                               ? () => gameModel.addManualPoints(team)
                               : null,
-                          child: Text('Dodaj → ${team.name}',
+                          icon: Icon(_i.addToTeam, size: 16),
+                          label: Text('Dodaj: ${team.name}',
                               overflow: TextOverflow.ellipsis),
                         ),
                       ),
@@ -327,7 +399,7 @@ class _HostScreenState extends State<HostScreen> {
           'Skróty: Spacja – pytanie, 1–6 – odpowiedź, N – następne, R – reset',
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey[600],
+            color: _p.pendingText,
             fontStyle: FontStyle.italic,
           ),
         ),
@@ -360,16 +432,16 @@ class _HostScreenState extends State<HostScreen> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Colors.green[700],
+                color: _p.points,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               isBattle ? 'Pojedynek: $errors' : 'Błędy: $errors',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
-                color: Colors.red,
+                color: _p.danger,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 2,
               ),
@@ -377,16 +449,16 @@ class _HostScreenState extends State<HostScreen> {
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: canMarkError ? () => gameModel.markError(team) : null,
-              icon: const Icon(Icons.close),
+              icon: Icon(_i.error),
               label: const Text('Błąd'),
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(backgroundColor: _p.danger),
             ),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: gameModel.actualPointsQuestionShown() > 0
                   ? () => gameModel.addPoints(team)
                   : null,
-              style: FilledButton.styleFrom(backgroundColor: Colors.green),
+              style: FilledButton.styleFrom(backgroundColor: _p.success),
               child: Text(
                 '+${gameModel.actualPointsQuestionShown() * gameModel.multiplier} pkt z pytania',
                 textAlign: TextAlign.center,
@@ -407,10 +479,10 @@ class _HostScreenState extends State<HostScreen> {
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: Colors.deepPurple,
+                color: _p.accent,
               ),
             ),
             const SizedBox(height: 8),
@@ -493,10 +565,10 @@ class _HostScreenState extends State<HostScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.emoji_events,
+              Icon(
+                _i.trophy,
                 size: 64,
-                color: Colors.amber,
+                color: _p.highlight,
               ),
               const SizedBox(height: 16),
               const Text(
@@ -532,7 +604,7 @@ class _HostScreenState extends State<HostScreen> {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Colors.green[700],
+                            color: _p.points,
                           ),
                         ),
                       ],
@@ -544,7 +616,7 @@ class _HostScreenState extends State<HostScreen> {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.amber[700],
+                  color: _p.highlight,
                 ),
               ),
               if (gameModel.finalPoints > 0) ...[
@@ -554,10 +626,16 @@ class _HostScreenState extends State<HostScreen> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: Colors.blue[700],
+                    color: _p.accent,
                   ),
                 ),
               ],
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () => gameModel.showOnBoard(BoardMode.scoreboard),
+                icon: const Icon(Icons.leaderboard),
+                label: const Text('Pokaż tabelę wyników na planszy'),
+              ),
             ],
           ),
         ),
@@ -567,8 +645,15 @@ class _HostScreenState extends State<HostScreen> {
 
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || _dialogOpen) return false;
+    // Skróty nie mogą działać podczas wpisywania (np. punktów w tabeli).
+    if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
+      return false;
+    }
     final gameModel = Provider.of<GameModel>(context, listen: false);
-    if (gameModel.isFinishedFirstStage) return false;
+    if (gameModel.isFinishedFirstStage ||
+        gameModel.boardMode != BoardMode.game) {
+      return false;
+    }
     if (event.logicalKey == LogicalKeyboardKey.space) {
       gameModel.showCurrentQuestion();
       return true;
@@ -596,5 +681,55 @@ class _HostScreenState extends State<HostScreen> {
         return true;
     }
     return false;
+  }
+}
+
+/// Przełącznik tego, co widać na projektorze.
+class _BoardModeSwitch extends StatelessWidget {
+  const _BoardModeSwitch({required this.gameModel});
+
+  final GameModel gameModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Projektor:',
+            style: TextStyle(color: palette.hostAppBarForeground)),
+        const SizedBox(width: 8),
+        SegmentedButton<BoardMode>(
+          showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            foregroundColor: palette.hostAppBarForeground,
+            // Czytelny tekst na zaznaczonym segmencie (jasny akcent → ciemny tekst).
+            selectedForegroundColor:
+                ThemeData.estimateBrightnessForColor(palette.accent) ==
+                        Brightness.light
+                    ? Colors.black
+                    : Colors.white,
+            selectedBackgroundColor: palette.accent,
+            side: BorderSide(
+                color: palette.hostAppBarForeground.withValues(alpha: 0.5)),
+          ),
+          segments: const [
+            ButtonSegment(
+              value: BoardMode.game,
+              icon: Icon(Icons.quiz, size: 18),
+              label: Text('Familiada'),
+            ),
+            ButtonSegment(
+              value: BoardMode.scoreboard,
+              icon: Icon(Icons.leaderboard, size: 18),
+              label: Text('Tabela wyników'),
+            ),
+          ],
+          selected: {gameModel.boardMode},
+          onSelectionChanged: (selection) =>
+              gameModel.showOnBoard(selection.first),
+        ),
+      ],
+    );
   }
 }

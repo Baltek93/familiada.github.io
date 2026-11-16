@@ -69,6 +69,21 @@ void main() {
     expect(board.teams[0].points, 90);
   });
 
+  test('filmik startuje i kończy się w obu oknach', () {
+    final bus = _FakeBus();
+    final host = _model();
+    final board = _model();
+    GameSync(host, channel: _FakeChannel(bus));
+    GameSync(board, channel: _FakeChannel(bus));
+
+    host.startIntroVideo();
+    expect(board.introVideoPlaying, isTrue);
+
+    // Plansza kończy filmik (dobiegł do końca) — prowadzący to widzi.
+    board.stopIntroVideo();
+    expect(host.introVideoPlaying, isFalse);
+  });
+
   test('nowe okno dostaje aktualny stan po otwarciu', () {
     final bus = _FakeBus();
     final host = _model();

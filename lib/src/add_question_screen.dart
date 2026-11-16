@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import 'theme/app_theme.dart';
 import 'package:flutter/services.dart';
 
 import 'database/database_helper.dart';
@@ -112,8 +114,8 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.1),
-                  border: Border.all(color: Colors.green),
+                  color: context.palette.success.withValues(alpha: 0.12),
+                  border: Border.all(color: context.palette.success),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Row(
@@ -123,7 +125,7 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
                     Expanded(
                       child: Text(
                         'Pytanie zostało zapisane w bazie danych (ID: $questionId)',
-                        style: TextStyle(color: Colors.green[700]),
+                        style: TextStyle(color: context.palette.points),
                       ),
                     ),
                   ],
@@ -147,7 +149,7 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.grey[200],
+                  color: context.palette.codeBackground,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: SelectableText(
@@ -435,7 +437,7 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.grey[200],
+                    color: context.palette.codeBackground,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: SelectableText(
@@ -480,8 +482,8 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dodaj nowe pytanie'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
+        backgroundColor: context.palette.adminAppBar,
+        foregroundColor: context.palette.hostAppBarForeground,
         actions: [
           IconButton(
             icon: const Icon(Icons.storage),
@@ -628,7 +630,7 @@ class AnswerFormWidget extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey[300]!),
+        border: Border.all(color: context.palette.pending),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(

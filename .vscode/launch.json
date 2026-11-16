@@ -10,16 +10,16 @@
             "cwd": "${workspaceFolder}"
         },
         {
-            "name": "Familiada (web, release) — menu",
-            "program": "lib/main.dart",
+            // Build release + serwer + menu gry. Wyniki zapisują się do wyniki/wyniki.json,
+            // więc są przy każdym uruchomieniu (flutter run startuje Chrome z pustym profilem).
+            "name": "Familiada — menu (release)",
+            "type": "node-terminal",
             "request": "launch",
-            "type": "dart",
-            "deviceId": "chrome",
-            "flutterMode": "release",
-            // Flagi dla `flutter run` idą w toolArgs (args trafiają do samej aplikacji).
-            "toolArgs": ["--web-port=8080"]
+            "command": "./Familiada.command menu",
+            "cwd": "${workspaceFolder}"
         },
         {
+            // Do programowania. Uwaga: flutter run = świeży profil Chrome, wyniki tylko na czas sesji.
             "name": "Familiada (web, debug) — jedno okno",
             "program": "lib/main.dart",
             "request": "launch",

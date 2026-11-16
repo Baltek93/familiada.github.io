@@ -2,6 +2,8 @@ import 'package:familiada/src/button_negative.dart';
 import 'package:familiada/src/game_model.dart';
 import 'package:flutter/material.dart';
 
+import 'theme/app_theme.dart';
+
 class TeamWidget extends StatelessWidget {
   final TeamModel team;
   final GameModel game;
@@ -18,11 +20,17 @@ class TeamWidget extends StatelessWidget {
         children: [
           Text(
             team.name,
-            style: Theme.of(context).textTheme.titleLarge,
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(color: context.palette.boardTitleText),
           ),
           Text(
             "Punkty:\n${team.points}",
-            style: Theme.of(context).textTheme.headlineMedium,
+            style: Theme.of(context)
+                .textTheme
+                .headlineMedium
+                ?.copyWith(color: context.palette.boardPoints),
             textAlign: TextAlign.center,
           ),
           isShowOneAnswer()
